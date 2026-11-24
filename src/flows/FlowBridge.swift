@@ -16,13 +16,15 @@ protocol FlowBridgeDelegate: AnyObject {
 enum FlowBridgeRequest {
     case oauthNative(clientId: String, stateId: String, nonce: String, implicit: Bool)
     case webAuth(variant: String, startURL: URL, finishURL: URL?)
+    case walletGet(transactionId: String, requests: [[String: Any]])
 }
 
 enum FlowBridgeResponse {
     case oauthNative(stateId: String, authorizationCode: String?, identityToken: String?, user: String?)
     case webAuth(variant: String, exchangeCode: String)
     case magicLink(url: String)
-    case failure(String)
+    case wallet(transactionId: String, protocol: String, response: String)
+    case failure(String, reason: String? = nil, message: String? = nil)
 }
 
 struct FlowBridgeAttributes: Decodable {
@@ -378,7 +380,7 @@ private enum FlowBridgeMessage: String, CaseIterable {
     case log, found, ready, bridge, abort, failure, success
 }
 
-private extension FlowBridgeRequest {
+extension FlowBridgeRequest {
     init?(json: [String: Any]) {
         guard let payload = json["payload"] as? [String: Any] else { return nil }
         let type = json["type"] as? String ?? ""
@@ -394,18 +396,22 @@ private extension FlowBridgeRequest {
                 finishURL = url
             }
             self = .webAuth(variant: type, startURL: startURL, finishURL: finishURL)
+        case "walletGet":
+            guard let transactionId = payload["transactionId"] as? String, let requests = payload["requests"] as? [[String: Any]] else { return nil }
+            self = .walletGet(transactionId: transactionId, requests: requests)
         default:
             return nil
         }
     }
 }
 
-private extension FlowBridgeResponse {
+extension FlowBridgeResponse {
     var type: String {
         switch self {
         case .oauthNative: return "oauthNative"
         case .webAuth(let variant, _): return variant
         case .magicLink: return "magicLink"
+        case .wallet: return "walletGet"
         case .failure: return "failure"
         }
     }
@@ -440,10 +446,21 @@ private extension FlowBridgeResponse {
             return [
                 "url": url
             ]
-        case let .failure(failure):
+        case let .wallet(transactionId, walletProtocol, response):
             return [
-                "failure": failure
+                "transactionId": transactionId,
+                "walletProtocol": walletProtocol,
+                "response": response,
             ]
+        case let .failure(failure, reason, message):
+            var dict: [String: Any] = ["failure": failure]
+            if let reason {
+                dict["failureReason"] = reason
+            }
+            if let message {
+                dict["failureMessage"] = message
+            }
+            return dict
         }
     }
 }
@@ -512,7 +529,7 @@ private let loggingScript = """
 """
 
 /// Sets up the descopeBridge object in the webpage
-private let setupScript = """
+let setupScript = """
 
 window.descopeBridge = {
     hostInfo: {
@@ -524,6 +541,7 @@ window.descopeBridge = {
         appVersion: \(SystemInfo.appVersion?.javaScriptLiteralString() ?? "''"), 
         device: \(SystemInfo.device.javaScriptLiteralString()),
         webauthn: true,
+        wallet: \(WalletRequest.isSupported),
     },
 
     abortFlow(reason) {

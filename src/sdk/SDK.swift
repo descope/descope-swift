@@ -21,6 +21,9 @@ public class DescopeSDK {
     /// Provides functions for authentication with passkeys.
     public let passkey: DescopePasskey
 
+    /// Provides functions for authentication and verification with Apple Wallet.
+    public let wallet: DescopeWallet
+
     /// Provides functions for authentication with passwords.
     public let password: DescopePassword
     
@@ -124,6 +127,7 @@ public class DescopeSDK {
         self.otp = OTP(client: client)
         self.totp = TOTP(client: client)
         self.passkey = Passkey(client: client)
+        self.wallet = Wallet(client: client)
         self.password = Password(client: client)
         self.magicLink = MagicLink(client: client)
         self.enchantedLink = EnchantedLink(client: client)
