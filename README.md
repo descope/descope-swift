@@ -224,6 +224,19 @@ flow.hooks = [
 See the documentation for `DescopeFlowHook` for more examples on using hooks and how
 to create your own.
 
+### Verifying IDs in Apple Wallet
+
+Flows with wallet steps and the `Descope.wallet` functions present the request with Apple's Verify with Wallet API on iOS 16 and
+later. Your app needs Apple's approval for the API and these additions:
+
+- The `com.apple.developer.in-app-identity-presentment` entitlement, listing the document types
+  and elements your flows and `Descope.wallet` calls request.
+- The `com.apple.developer.in-app-identity-presentment.merchant-identifiers` entitlement, holding
+  the Apple merchant identifier configured in your Descope project's wallet settings.
+- An `NSIdentityUsageDescription` entry in your `Info.plist`.
+
+If the entitlement is missing, the wallet step fails and the flow takes its error path.
+
 ## Authentication Methods
 
 Here are some examples for how to authenticate users:
@@ -394,6 +407,40 @@ do {
 } catch {
     showError(error)
 }
+```
+
+### Digital Wallets
+
+Users can sign in with an ID they keep in Apple Wallet, such as a mobile driver's license, after they enroll it while signed in.
+Configure your wallet settings on the [Descope console](https://app.descope.com/settings/authentication/wallet), and set up your app as described in [Verifying IDs in Apple Wallet](#verifying-ids-in-apple-wallet).
+Wallet requests need iOS 16 or later, which you can check with `Descope.wallet.isSupported`.
+
+```swift
+// Enroll an ID for a signed in user
+let document = try await Descope.wallet.enroll(refreshJwt: session.refreshJwt, claims: [])
+
+// Later on, sign in with the enrolled ID
+do {
+    showLoading(true)
+    let authResponse = try await Descope.wallet.signIn(loginId: "andy@example.com", options: [])
+    let session = DescopeSession(from: authResponse)
+    Descope.sessionManager.manageSession(session)
+    showHomeScreen()
+} catch .walletCancelled {
+    showLoading(false)
+    print("Authentication cancelled")
+} catch {
+    showError(error)
+}
+```
+
+To verify an ID without signing in, request the claims you need.
+The returned claims aren't signed, so your backend shouldn't accept them from the app as proof.
+
+```swift
+let document = try await Descope.wallet.verify(claims: [DescopeWalletClaim(path: ["org.iso.18013.5.1", "age_over_18"])])
+let mdl = document.claims["org.iso.18013.5.1"] as? [String: Any]
+let isAdult = mdl?["age_over_18"] as? Bool == true
 ```
 
 ### TOTP Authentication
