@@ -412,13 +412,13 @@ extension DescopeFlowCoordinator {
     private func handleWalletGet(transactionId: String, requests: [[String: Any]]) {
         logger.info("Requesting an ID from Apple Wallet")
         #if os(iOS)
-        Task {
+        Task { [weak self, walletPresenter] in
             switch await walletPresenter.present(requests: requests) {
             case let .presentation(walletProtocol, response):
-                sendResponse(.wallet(transactionId: transactionId, protocol: walletProtocol, response: response))
+                self?.sendResponse(.wallet(transactionId: transactionId, protocol: walletProtocol, response: response))
             case let .failure(failure, reason, message):
-                logger.info("Wallet request did not return an ID", failure, reason)
-                sendResponse(.failure(failure, reason: reason, message: message))
+                self?.logger.info("Wallet request did not return an ID", failure, reason)
+                self?.sendResponse(.failure(failure, reason: reason, message: message))
             }
         }
         #else
