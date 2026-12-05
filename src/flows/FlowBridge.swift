@@ -625,6 +625,7 @@ window.descopeBridge = {
             const hostInfo = window.descopeBridge.hostInfo
             headers['x-descope-bridge-name'] = hostInfo.sdkName
             headers['x-descope-bridge-version'] = hostInfo.sdkVersion
+            headers['x-descope-protocol-version'] = '2'
             headers['x-descope-platform-name'] = hostInfo.platformName
             headers['x-descope-platform-version'] = hostInfo.platformVersion
             if (hostInfo.appName) {
