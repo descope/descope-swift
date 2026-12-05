@@ -20,6 +20,23 @@ class TestJWTResponse: XCTestCase {
         XCTAssertEqual("qux", authResponse.refreshToken.entityId)
     }
 
+    func testMLDSASessionJWT() async throws {
+        MockHTTP.push(body: mldsaAuthPayload, headers: ["Set-Cookie": cookiePayload]) { request in
+            XCTAssertEqual(request.allHTTPHeaderFields?["x-descope-protocol-version"], "2")
+        }
+        let authResponse = try await descope.otp.verify(with: .email, loginId: "foo", code: "123456")
+        XCTAssertEqual(mldsaSessionJwt, authResponse.sessionToken.jwt)
+        XCTAssertEqual("bar", authResponse.sessionToken.entityId)
+        XCTAssertEqual("qux", authResponse.refreshToken.entityId)
+
+        MockHTTP.push(body: mldsaAuthPayload) { request in
+            XCTAssertEqual(request.allHTTPHeaderFields?["Authorization"], "Bearer projId:\(refreshJwt)")
+            XCTAssertEqual(request.allHTTPHeaderFields?["x-descope-protocol-version"], "2")
+        }
+        let refreshResponse = try await descope.auth.refreshSession(refreshJwt: authResponse.refreshToken.jwt)
+        XCTAssertEqual(mldsaSessionJwt, refreshResponse.sessionToken.jwt)
+    }
+
     func testCustomCookieNames() async throws {
         let data = Data(customCookieNamesPayload.utf8)
         let sessionCookie = HTTPCookie(properties: [.name: "FOO", .path: "/", .domain: "example.com", .value: sessionJwt])!
@@ -155,6 +172,18 @@ private let authPayload = """
     "firstSeen": true
 }
 """
+
+private let mldsaAuthPayload = """
+{
+    "sessionJwt": "\(mldsaSessionJwt)",
+    "refreshJwt": "",
+    "user": \(userPayload),
+    "firstSeen": true
+}
+"""
+
+// an ML-DSA-44 session JWT with the same claims as sessionJwt and a 2420 byte signature
+private let mldsaSessionJwt = "eyJhbGciOiJNTC1EU0EtNDQiLCJ0eXAiOiJKV1QifQ." + sessionJwt.components(separatedBy: ".")[1] + "." + String(repeating: "A", count: 3227)
 
 private let externalTokenPayload = """
 {

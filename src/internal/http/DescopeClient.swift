@@ -590,6 +590,7 @@ final class DescopeClient: HTTPClient, @unchecked Sendable {
             "x-descope-platform-version": SystemInfo.osVersion,
             "x-descope-device": SystemInfo.device,
             "x-descope-project-id": config.projectId,
+            "x-descope-protocol-version": "2",
         ]
         if let appName = SystemInfo.appName, !appName.isEmpty {
             headers["x-descope-app-name"] = appName
