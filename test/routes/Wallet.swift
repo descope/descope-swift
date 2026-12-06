@@ -57,7 +57,7 @@ class TestWallet: XCTestCase {
         XCTAssertEqual(document.walletId, "W1")
         XCTAssertEqual(document.docType, "org.iso.18013.5.1.mDL")
         XCTAssertEqual(document.jurisdiction, "US-CA")
-        XCTAssertEqual(document.claims["given_name"] as? String, "Andy")
+        XCTAssertEqual((document.claims["org.iso.18013.5.1"] as? [String: Any])?["given_name"] as? String, "Andy")
         XCTAssertEqual(document.missing, [["org.iso.18013.5.1", "portrait"]])
     }
 
@@ -79,7 +79,7 @@ class TestWallet: XCTestCase {
         }
         let document = try await descope.client.walletVerifyFinish(transactionId: "WS123", protocol: "apple-native", response: "ZGF0YQ==").convert()
         XCTAssertNil(document.walletId)
-        XCTAssertEqual(document.claims["age_over_18"] as? Bool, true)
+        XCTAssertEqual((document.claims["org.iso.18013.5.1"] as? [String: Any])?["age_over_18"] as? Bool, true)
         XCTAssertEqual(document.missing, [])
     }
 
@@ -151,8 +151,11 @@ private let enrollPayload = """
     "docType": "org.iso.18013.5.1.mDL",
     "jurisdiction": "US-CA",
     "protocol": "apple-native",
-    "claims": {"given_name": "Andy"},
-    "missing": [{"path": ["org.iso.18013.5.1", "portrait"]}]
+    "claims": {"org.iso.18013.5.1": {"given_name": "Andy"}},
+    "missing": [{"path": ["org.iso.18013.5.1", "portrait"]}],
+    "origin": "",
+    "encrypted": true,
+    "verifiedAt": 1764781746
 }
 """
 
@@ -161,6 +164,10 @@ private let verifyPayload = """
     "docType": "org.iso.18013.5.1.mDL",
     "jurisdiction": "US-CA",
     "protocol": "apple-native",
-    "claims": {"age_over_18": true}
+    "claims": {"org.iso.18013.5.1": {"age_over_18": true}},
+    "missing": [],
+    "origin": "",
+    "encrypted": true,
+    "verifiedAt": 1764781746
 }
 """
