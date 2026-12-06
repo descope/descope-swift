@@ -41,3 +41,23 @@ class TestFlowBridgeWallet: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any])
     }
 }
+
+class TestFlowBridgeRequest: XCTestCase {
+    func testParsesUnknownTypeAsUnsupported() throws {
+        for json: [String: Any] in [["type": "futureThing", "payload": ["x": 1]], ["type": "futureThing"]] {
+            guard case let .unsupported(type) = try XCTUnwrap(FlowBridgeRequest(json: json)) else { return XCTFail("expected unsupported") }
+            XCTAssertEqual("futureThing", type)
+        }
+    }
+
+    func testRejectsMessagesWithoutType() {
+        XCTAssertNil(FlowBridgeRequest(json: ["payload": ["transactionId": "tx1"]]))
+        XCTAssertNil(FlowBridgeRequest(json: ["type": "", "payload": [:]]))
+        XCTAssertNil(FlowBridgeRequest(json: ["type": 1, "payload": [:]]))
+    }
+
+    func testRejectsKnownTypeWithoutPayload() {
+        XCTAssertNil(FlowBridgeRequest(json: ["type": "walletGet"]))
+        XCTAssertNil(FlowBridgeRequest(json: ["type": "oauthNative"]))
+    }
+}
