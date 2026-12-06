@@ -32,6 +32,7 @@ on the [Descope website](https://descope.com).
 - ``DescopeOTP``
 - ``DescopeTOTP``
 - ``DescopePasskey``
+- ``DescopeWallet``
 - ``DescopePassword``
 - ``DescopeMagicLink``
 - ``DescopeEnchantedLink``
@@ -58,11 +59,13 @@ on the [Descope website](https://descope.com).
 - ``EnchantedLinkResponse``
 - ``TOTPResponse``
 - ``PasswordPolicyResponse``
+- ``DescopeWalletDocument``
 
 ### Parameter Types
 
 - ``SignUpDetails``
 - ``SignInOptions``
+- ``DescopeWalletClaim``
 - ``UpdateOptions``
 - ``DeliveryMethod``
 - ``OAuthProvider``
