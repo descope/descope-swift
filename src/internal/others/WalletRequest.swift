@@ -94,9 +94,10 @@ final class WalletPresenter {
 
         let descriptor = PKIdentityDriversLicenseDescriptor()
         for claim in request.claims {
-            guard let element = claim.identityElement() else { return WalletError.unsupported("unsupported_element:\(claim.namespace)/\(claim.element)").result }
+            guard let element = claim.identityElement() else { continue }
             descriptor.addElements([element], intentToStore: claim.intentToRetain ? .mayStore : .willNotStore)
         }
+        guard !descriptor.elements.isEmpty else { return WalletError.unsupported("no_supported_elements").result }
 
         let identityRequest = PKIdentityRequest()
         identityRequest.descriptor = descriptor

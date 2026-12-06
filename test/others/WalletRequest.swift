@@ -78,6 +78,8 @@ class TestWalletRequest: XCTestCase {
             XCTAssertNotNil(WalletClaim(namespace: "org.iso.18013.5.1", element: element, intentToRetain: false).identityElement(), element)
         }
         XCTAssertNil(WalletClaim(namespace: "org.iso.18013.5.1", element: "un_distinguishing_sign", intentToRetain: false).identityElement())
+        XCTAssertNil(WalletClaim(namespace: "org.iso.18013.5.1", element: "issuing_country", intentToRetain: false).identityElement())
+        XCTAssertNil(WalletClaim(namespace: "org.iso.18013.5.1", element: "issuing_jurisdiction", intentToRetain: false).identityElement())
         XCTAssertNil(WalletClaim(namespace: "org.iso.23220.1", element: "given_name", intentToRetain: false).identityElement())
         XCTAssertNil(WalletClaim(namespace: "org.iso.18013.5.1", element: "age_over_x", intentToRetain: false).identityElement())
     }
