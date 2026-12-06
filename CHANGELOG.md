@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/descope/descope-swift/compare/0.13.0...0.14.0) (2026-12-05)
+
+
+### Features
+
+* send x-descope-protocol-version 2 to support ML-DSA session tokens ([#169](https://github.com/descope/descope-swift/issues/169)) ([284a189](https://github.com/descope/descope-swift/commit/284a1896c9ce98bcd084798fa5619d0bef2ccf05))
+
 ## [0.13.0](https://github.com/descope/descope-swift/compare/0.12.0...0.13.0) (2026-11-26)
 
 
