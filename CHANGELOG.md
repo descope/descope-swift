@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/descope/descope-swift/compare/0.14.0...0.15.0) (2026-12-11)
+
+
+### Features
+
+* add wallet APIs and present wallet requests from flows ([#168](https://github.com/descope/descope-swift/issues/168)) ([ed1caa4](https://github.com/descope/descope-swift/commit/ed1caa4620e28fa8be9262b69b1805634e0cfa2d))
+
 ## [0.14.0](https://github.com/descope/descope-swift/compare/0.13.0...0.14.0) (2026-12-05)
 
 
