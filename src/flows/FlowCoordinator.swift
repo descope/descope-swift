@@ -292,6 +292,9 @@ public class DescopeFlowCoordinator {
             handleWebAuth(variant: variant, startURL: startURL, finishURL: finishURL)
         case let .walletGet(transactionId, requests):
             handleWalletGet(transactionId: transactionId, requests: requests)
+        case let .unsupported(type):
+            logger.error("Unsupported native request in flow", type)
+            sendResponse(.failure("BridgeRequestUnsupported", reason: type))
         }
     }
 
