@@ -17,6 +17,7 @@ enum FlowBridgeRequest {
     case oauthNative(clientId: String, stateId: String, nonce: String, implicit: Bool)
     case webAuth(variant: String, startURL: URL, finishURL: URL?)
     case walletGet(transactionId: String, requests: [[String: Any]])
+    case unsupported(type: String)
 }
 
 enum FlowBridgeResponse {
@@ -382,8 +383,8 @@ private enum FlowBridgeMessage: String, CaseIterable {
 
 extension FlowBridgeRequest {
     init?(json: [String: Any]) {
-        guard let payload = json["payload"] as? [String: Any] else { return nil }
-        let type = json["type"] as? String ?? ""
+        guard let type = json["type"] as? String, !type.isEmpty else { return nil }
+        let payload = json["payload"] as? [String: Any] ?? [:]
         switch type {
         case "oauthNative":
             guard let start = payload["start"] as? [String: Any] else { return nil }
@@ -400,7 +401,7 @@ extension FlowBridgeRequest {
             guard let transactionId = payload["transactionId"] as? String, let requests = payload["requests"] as? [[String: Any]] else { return nil }
             self = .walletGet(transactionId: transactionId, requests: requests)
         default:
-            return nil
+            self = .unsupported(type: type)
         }
     }
 }
