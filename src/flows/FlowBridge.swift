@@ -68,13 +68,13 @@ class FlowBridge: NSObject {
     /// Injects the JavaScript code below that's required for the bridge to work, as well as
     /// handlers for messages sent from the webpage to the bridge.
     func prepare(configuration: WKWebViewConfiguration) {
-        let logging = WKUserScript(source: loggingScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+        let logging = WKUserScript(source: loggingScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(logging)
 
-        let setup = WKUserScript(source: setupScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+        let setup = WKUserScript(source: setupScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(setup)
 
-        let start = WKUserScript(source: startScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
+        let start = WKUserScript(source: startScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(start)
 
         if #available(iOS 17.0, macOS 14.0, *) {
@@ -98,8 +98,18 @@ class FlowBridge: NSObject {
         if let timeout = flow?.requestTimeoutInterval {
             request.timeoutInterval = timeout
         }
-        webView?.load(request)
+        origin = nil
+        isFlowFound = false
+        initialNavigation = webView?.load(request)
     }
+
+    // Origin
+
+    private var initialNavigation: WKNavigation?
+    private var isFlowFound = false
+
+    /// Set from the committed page and not the flow URL, since that might be redirected until the flow is found.
+    private(set) var origin: FlowOrigin?
     
     // Retry
     
@@ -192,14 +202,27 @@ extension FlowBridge {
 
     /// Helper method to run one of the internal bridge functions with escaped string parameters
     private func call(function: String, params: String...) {
+        guard let origin, origin.matches(webView?.url) else {
+            logger.debug("Bridge skipped calling \(function) in untrusted webpage: \(logger.sanitize(url: webView?.url))")
+            return
+        }
         let escaped = params.map { $0.javaScriptLiteralString() }.joined(separator: ", ")
-        let javascript = "window.descopeBridge.internal.\(function)(\(escaped))"
+        // checked again in the webpage in case it was just replaced, webpages can't override window.location
+        let javascript = """
+            if (window.location.protocol + '//' + window.location.host === \(origin.description.javaScriptLiteralString())) {
+                window.descopeBridge.internal.\(function)(\(escaped))
+            }
+        """
         webView?.evaluateJavaScript(javascript)
     }
 }
 
 extension FlowBridge {
     func handleScriptMessage(_ message: WKScriptMessage) {
+        guard let origin, message.frameInfo.isMainFrame, origin.matches(message.frameInfo.securityOrigin) else {
+            logger.info("Bridge ignored \(message.name) message from untrusted frame", message.frameInfo.securityOrigin.host)
+            return
+        }
         switch FlowBridgeMessage(rawValue: message.name) {
         case .log:
             guard let json = message.body as? [String: Any], let tag = json["tag"] as? String, let message = json["message"] as? String else { return }
@@ -220,6 +243,7 @@ extension FlowBridge {
             }
         case .found:
             logger.info("Bridge received found event")
+            isFlowFound = true
             guard let json = message.body as? [String: Any] else { return }
             attributes.refreshCookieName = json["refreshCookieName"] as? String
             initialize()
@@ -330,6 +354,9 @@ extension FlowBridge: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation) {
         logger.info("Webview received response <\(navigation.id)>")
+        if navigation === initialNavigation || (origin != nil && !isFlowFound), let url = webView.url {
+            origin = FlowOrigin(url: url)
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation) {
@@ -374,6 +401,38 @@ extension FlowBridge {
                 \(body)
             })()
         """
+    }
+}
+
+@MainActor
+struct FlowOrigin: Equatable, CustomStringConvertible {
+    /// Must match the format of `window.location`, which leaves out default ports.
+    let description: String
+
+    init?(url: URL) {
+        guard let scheme = url.scheme else { return nil }
+        self.init(scheme: scheme, host: url.host ?? "", port: url.port ?? 0)
+    }
+
+    init(securityOrigin: WKSecurityOrigin) {
+        self.init(scheme: securityOrigin.protocol, host: securityOrigin.host, port: securityOrigin.port)
+    }
+
+    /// WebKit reports default ports as `0`, and IPv6 hosts might be missing their brackets.
+    init(scheme: String, host: String, port: Int) {
+        let scheme = scheme.lowercased()
+        let host = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host.lowercased()
+        let isDefaultPort = port == 0 || (scheme == "https" && port == 443) || (scheme == "http" && port == 80)
+        description = "\(scheme)://\(host)" + (isDefaultPort ? "" : ":\(port)")
+    }
+
+    func matches(_ url: URL?) -> Bool {
+        guard let url else { return false }
+        return FlowOrigin(url: url) == self
+    }
+
+    func matches(_ securityOrigin: WKSecurityOrigin) -> Bool {
+        return FlowOrigin(securityOrigin: securityOrigin) == self
     }
 }
 
