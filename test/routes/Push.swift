@@ -76,6 +76,21 @@ class TestPush: XCTestCase {
         try await descope.push.enroll(deviceToken: Data([0x00, 0xff, 0x1a]), refreshJwt: "refresh")
     }
 
+    func testUnenrollDeviceToken() async throws {
+        let descope = DescopeSDK.mock()
+
+        MockHTTP.push(json: [:]) { request in
+            XCTAssertEqual(request.url?.path, "/v1/auth/push/delete")
+            XCTAssertEqual(request.allHTTPHeaderFields?["Authorization"], "Bearer projId:refresh")
+            let body = try! JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+            XCTAssertEqual(body["token"] as? String, "00ff1a")
+            XCTAssertEqual(body["provider"] as? String, APNsEnvironment.isDevelopment ? "apndev" : "apn")
+            XCTAssertNil(body["device"])
+        }
+
+        try await descope.push.unenroll(deviceToken: Data([0x00, 0xff, 0x1a]), refreshJwt: "refresh")
+    }
+
     func testAPNsEnvironmentFromProvisioningProfile() {
         XCTAssertFalse(APNsEnvironment.isDevelopment(provisioningProfile: nil))
         XCTAssertFalse(APNsEnvironment.isDevelopment(provisioningProfile: Data("garbage".utf8)))

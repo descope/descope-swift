@@ -18,6 +18,16 @@ final class Push: DescopePush, Route {
         try await enroll(token: token, development: APNsEnvironment.isDevelopment, refreshJwt: refreshJwt)
     }
 
+    func unenroll(token: String, development: Bool, refreshJwt: String) async throws(DescopeError) {
+        let provider = development ? "apndev" : "apn"
+        try await client.pushUnenrollDevice(provider: provider, token: token, refreshJwt: refreshJwt)
+    }
+
+    func unenroll(deviceToken: Data, refreshJwt: String) async throws(DescopeError) {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined() // device token data to hex
+        try await unenroll(token: token, development: APNsEnvironment.isDevelopment, refreshJwt: refreshJwt)
+    }
+
     func finish(transactionId: String, approved: Bool, refreshJwt: String) async throws(DescopeError) {
         try await client.pushSignInFinish(transactionId: transactionId, approved: approved, refreshJwt: refreshJwt)
     }
