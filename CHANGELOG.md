@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/descope/descope-swift/compare/0.15.0...0.15.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* support building for iOS with older Xcode versions ([#179](https://github.com/descope/descope-swift/issues/179)) ([6be53a1](https://github.com/descope/descope-swift/commit/6be53a1e5bc2da5741335138508d014b481c088d))
+
 ## [0.15.0](https://github.com/descope/descope-swift/compare/0.14.0...0.15.0) (2026-12-24)
 
 
