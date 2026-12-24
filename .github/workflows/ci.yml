@@ -11,5 +11,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Build
       run: swift build -v
+    - name: Build for iOS
+      run: xcodebuild build -scheme DescopeKit -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
     - name: Run tests
       run: swift test -v
