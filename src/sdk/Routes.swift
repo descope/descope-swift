@@ -519,6 +519,35 @@ public protocol DescopePush: Sendable {
     ///   - refreshJwt: The `refreshJwt` from an active ``DescopeSession``.
     func enroll(deviceToken: Data, refreshJwt: String) async throws(DescopeError)
 
+    /// Removes the push enrollment of an APNs device token for the signed in user.
+    ///
+    /// Call this when the user signs out, before revoking the session (if you clear it
+    /// locally first, keep its `refreshJwt`), so push sign-in requests and CIBA approval
+    /// requests for that user stop arriving on this device. It removes only this token,
+    /// and only for the user of `refreshJwt`.
+    /// It succeeds when the token isn't enrolled, so it's safe to call more than once.
+    /// Call ``enroll(token:development:refreshJwt:)`` again after the next sign in and
+    /// whenever the device token changes.
+    ///
+    /// - Parameters:
+    ///   - token: The APNs device token to remove.
+    ///   - development: Whether the token is for the development or production APNs environment.
+    ///   - refreshJwt: The `refreshJwt` from an active ``DescopeSession``.
+    func unenroll(token: String, development: Bool, refreshJwt: String) async throws(DescopeError)
+
+    /// Removes the push enrollment of this device for the signed in user.
+    ///
+    /// Call this when the user signs out, before revoking the session (if you clear it
+    /// locally first, keep its `refreshJwt`), with the last device token passed to
+    /// ``enroll(deviceToken:refreshJwt:)``. It removes only this device, and only for the
+    /// user of `refreshJwt`, and it succeeds when the device isn't enrolled. The APNs environment is taken from the provisioning profile,
+    /// as in ``enroll(deviceToken:refreshJwt:)``.
+    ///
+    /// - Parameters:
+    ///   - deviceToken: The device token passed to the app delegate by the system.
+    ///   - refreshJwt: The `refreshJwt` from an active ``DescopeSession``.
+    func unenroll(deviceToken: Data, refreshJwt: String) async throws(DescopeError)
+
     /// Reads a CIBA approval request from a push notification sent by Descope.
     ///
     /// Use it in `userNotificationCenter(_:didReceive:withCompletionHandler:)`. It returns `nil`

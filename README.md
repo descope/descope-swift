@@ -518,6 +518,23 @@ func application(_ application: UIApplication, didRegisterForRemoteNotifications
 }
 ```
 
+A device token belongs to one user per project, so enrolling it after another user signs in
+on the same device stops the previous user's pushes there. When the user signs out, remove
+the device's enrollment before revoking the session (if you clear it locally first, keep its
+`refreshJwt`), with the last device token passed to `enroll`. It removes only this device for the signed in user, and it succeeds when
+the device isn't enrolled.
+
+```swift
+func signOut(lastDeviceToken: Data) {
+    guard let session = Descope.sessionManager.session else { return }
+    Descope.sessionManager.clearSession()
+    Task {
+        try? await Descope.push.unenroll(deviceToken: lastDeviceToken, refreshJwt: session.refreshJwt)
+        try? await Descope.auth.revokeSessions(.currentSession, refreshJwt: session.refreshJwt)
+    }
+}
+```
+
 The same device can receive two kinds of Descope push notifications:
 
 - **Push sign-in** (`descope_sign_in`): someone is signing in as this user elsewhere and the

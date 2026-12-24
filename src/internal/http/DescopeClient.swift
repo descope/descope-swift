@@ -384,6 +384,13 @@ final class DescopeClient: HTTPClient, @unchecked Sendable {
         ])
     }
     
+    func pushUnenrollDevice(provider: String, token: String, refreshJwt: String) async throws(DescopeError) {
+        try await post("auth/push/delete", headers: authorization(with: refreshJwt), body: [
+            "provider": provider,
+            "token": token,
+        ])
+    }
+    
     func pushSignInFinish(transactionId: String, approved: Bool, refreshJwt: String) async throws(DescopeError) {
         try await post("auth/push/signin/finish", headers: authorization(with: refreshJwt), body: [
             "transactionId": transactionId,
